@@ -3,11 +3,15 @@ import { createServer, type Server } from "http";
 import { WebSocketServer, WebSocket } from "ws";
 import { storage } from "./storage";
 import { insertUserSchema, insertVerificationSessionSchema, insertConversationMessageSchema } from "@shared/schema";
+import { akoolService } from "./akoolService";
 import { z } from "zod";
 import { randomInt } from "crypto";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   const httpServer = createServer(app);
+
+  // Store active Akool sessions
+  const akoolSessions = new Map<string, string>(); // verification sessionId -> akool sessionId
 
   // WebSocket server for real-time communication
   const wss = new WebSocketServer({ server: httpServer, path: '/ws' });
@@ -31,6 +35,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
           const session = await storage.getVerificationSession(data.sessionId);
           if (session) {
             const response = await generateAvatarResponse(session, data.message);
+            
+            // Send speech to Akool avatar if session exists
+            const akoolSessionId = akoolSessions.get(data.sessionId);
+            if (akoolSessionId) {
+              try {
+                await akoolService.sendSpeechToAvatar({
+                  sessionId: akoolSessionId,
+                  text: response.message,
+                  voice: 'british-male',
+                  emotion: 'professional',
+                });
+              } catch (error) {
+                console.error('Failed to send speech to Akool avatar:', error);
+              }
+            }
             
             // Store avatar response
             await storage.addConversationMessage({
@@ -61,6 +80,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // API Routes
   
+  // Create Akool avatar session
+  app.post('/api/avatar/create-session', async (req, res) => {
+    try {
+      const avatarSession = await akoolService.createAvatarSession();
+      const streamStarted = await akoolService.startStream(avatarSession.sessionId);
+      
+      if (streamStarted.success) {
+        res.json({
+          success: true,
+          akoolSessionId: avatarSession.sessionId,
+          streamUrl: streamStarted.streamUrl || avatarSession.streamUrl,
+          status: avatarSession.status,
+        });
+      } else {
+        res.status(500).json({
+          success: false,
+          message: 'Failed to start avatar stream',
+        });
+      }
+    } catch (error) {
+      console.error('Avatar session creation error:', error);
+      res.status(500).json({
+        success: false,
+        message: 'Failed to create avatar session',
+      });
+    }
+  });
+
   // Start verification session
   app.post('/api/verification/start', async (req, res) => {
     try {
@@ -84,6 +131,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
         session_type: sessionType,
         current_step: sessionType === 'returning_visit' ? 'face_verification' : 'name',
       });
+
+      // Create Akool avatar session for this verification
+      try {
+        const avatarSession = await akoolService.createAvatarSession();
+        await akoolService.startStream(avatarSession.sessionId);
+        akoolSessions.set(session.id, avatarSession.sessionId);
+        console.log(`Created Akool session ${avatarSession.sessionId} for verification ${session.id}`);
+      } catch (error) {
+        console.error('Failed to create Akool avatar session:', error);
+        // Continue without avatar - fallback to text-only
+      }
       
       res.json({
         sessionId: session.id,
@@ -229,16 +287,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: 'OTP has expired' });
       }
       
-      if (session.otp_attempts >= 3) {
+      if ((session.otp_attempts || 0) >= 3) {
         return res.status(400).json({ message: 'Maximum OTP attempts exceeded' });
       }
       
       if (otp !== session.otp_code) {
         await storage.updateVerificationSession(sessionId, {
-          otp_attempts: session.otp_attempts + 1,
+          otp_attempts: (session.otp_attempts || 0) + 1,
         });
         
-        const attemptsRemaining = 3 - (session.otp_attempts + 1);
+        const attemptsRemaining = 3 - ((session.otp_attempts || 0) + 1);
         return res.status(400).json({ 
           message: 'Invalid OTP',
           attemptsRemaining,
