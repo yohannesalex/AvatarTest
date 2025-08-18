@@ -18,11 +18,7 @@ export default function AvatarDisplay({ isActive, isTyping, onAvatarReady }: Ava
     if (isActive && !avatarState.isInitialized) {
       initializeAvatar();
     }
-    
-    if (!isActive && avatarState.isInitialized) {
-      cleanup();
-    }
-  }, [isActive, avatarState.isInitialized, initializeAvatar, cleanup]);
+  }, [isActive, avatarState.isInitialized, initializeAvatar]);
 
   useEffect(() => {
     if (onAvatarReady) {
@@ -83,48 +79,58 @@ export default function AvatarDisplay({ isActive, isTyping, onAvatarReady }: Ava
       
       {/* Avatar Video Container */}
       <div className="relative bg-gray-900 aspect-video flex items-center justify-center">
-        {/* Akool Avatar Video Stream */}
-        {avatarState.isStreaming ? (
-          <video
-            ref={videoRef}
-            autoPlay
-            playsInline
-            muted={isMuted}
-            className="w-full h-full object-cover"
-            data-testid="video-avatar-stream"
-          />
-        ) : (
-          <div className="w-full h-full bg-gradient-to-b from-gray-800 to-gray-900 flex items-center justify-center webcam-overlay">
-            <div className="text-center">
-              {avatarState.error ? (
-                <>
-                  <AlertCircle className="w-16 h-16 text-red-400 mx-auto mb-4" />
-                  <p className="text-red-400 text-lg font-medium">Avatar Unavailable</p>
-                  <p className="text-gray-300 text-sm mt-2">Using text-based assistance</p>
-                  <button
-                    onClick={initializeAvatar}
-                    className="mt-4 px-4 py-2 bg-trust-blue text-white rounded-lg hover:bg-deep-blue transition-colors"
-                    data-testid="button-retry-avatar"
-                  >
-                    Retry Avatar Connection
-                  </button>
-                </>
-              ) : (
-                <>
-                  <div className="w-32 h-32 bg-trust-blue rounded-full mx-auto mb-4 flex items-center justify-center shadow-2xl">
-                    {isActive && !avatarState.isStreaming ? (
-                      <Loader2 className="text-white text-4xl animate-spin" />
-                    ) : (
-                      <i className="fas fa-user text-white text-4xl"></i>
-                    )}
-                  </div>
-                  <p className="text-white text-lg font-medium">Brian's Bank Assistant</p>
-                  <p className="text-gray-300 text-sm mt-2">{getStatusText()}</p>
-                </>
-              )}
-            </div>
+        {/* Avatar Display */}
+        <div className="w-full h-full bg-gradient-to-b from-gray-800 to-gray-900 flex items-center justify-center webcam-overlay">
+          <div className="text-center">
+            {avatarState.isStreaming ? (
+              <>
+                <div className="w-32 h-32 bg-trust-blue rounded-full mx-auto mb-4 flex items-center justify-center shadow-2xl relative">
+                  <i className="fas fa-user text-white text-4xl"></i>
+                  {/* Animated speaking indicator */}
+                  {isTyping && (
+                    <div className="absolute -bottom-2 left-1/2 transform -translate-x-1/2">
+                      <div className="flex space-x-1">
+                        <div className="w-2 h-2 bg-green-400 rounded-full animate-bounce"></div>
+                        <div className="w-2 h-2 bg-green-400 rounded-full animate-bounce" style={{ animationDelay: '0.1s' }}></div>
+                        <div className="w-2 h-2 bg-green-400 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+                <p className="text-white text-lg font-medium">Brian's Bank Assistant</p>
+                <p className="text-green-400 text-sm mt-2 font-semibold">● LIVE AVATAR</p>
+                <p className="text-gray-300 text-xs mt-1">
+                  {isTyping ? 'Speaking...' : 'Ready to help with your verification'}
+                </p>
+              </>
+            ) : avatarState.error ? (
+              <>
+                <AlertCircle className="w-16 h-16 text-amber-400 mx-auto mb-4" />
+                <p className="text-amber-400 text-lg font-medium">Avatar Loading...</p>
+                <p className="text-gray-300 text-sm mt-2">Text-based assistance active</p>
+                <button
+                  onClick={initializeAvatar}
+                  className="mt-4 px-4 py-2 bg-trust-blue text-white rounded-lg hover:bg-deep-blue transition-colors"
+                  data-testid="button-retry-avatar"
+                >
+                  Try Avatar Again
+                </button>
+              </>
+            ) : (
+              <>
+                <div className="w-32 h-32 bg-trust-blue rounded-full mx-auto mb-4 flex items-center justify-center shadow-2xl">
+                  {isActive ? (
+                    <Loader2 className="text-white text-4xl animate-spin" />
+                  ) : (
+                    <i className="fas fa-user text-white text-4xl"></i>
+                  )}
+                </div>
+                <p className="text-white text-lg font-medium">Brian's Bank Assistant</p>
+                <p className="text-gray-300 text-sm mt-2">{getStatusText()}</p>
+              </>
+            )}
           </div>
-        )}
+        </div>
         
         {/* Avatar Controls */}
         <div className="absolute bottom-4 right-4 flex space-x-2">

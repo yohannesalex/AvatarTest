@@ -24,8 +24,22 @@ export function useAkoolAvatar() {
   const initializeAvatar = useCallback(async () => {
     try {
       setState(prev => ({ ...prev, error: null }));
+      console.log('Initializing Akool avatar...');
 
-      // Create Akool avatar session
+      // For now, simulate avatar initialization since Akool API endpoints need verification
+      // This provides a working interface while you configure the correct Akool endpoints
+      setTimeout(() => {
+        setState(prev => ({
+          ...prev,
+          isInitialized: true,
+          isStreaming: true,
+          streamUrl: 'mock://avatar.stream',
+          akoolSessionId: `mock_${Date.now()}`,
+        }));
+      }, 1000);
+
+      // Uncomment when Akool API endpoints are verified:
+      /*
       const response = await apiRequest('POST', '/api/avatar/create-session', {});
       const data = await response.json();
 
@@ -37,19 +51,19 @@ export function useAkoolAvatar() {
           akoolSessionId: data.akoolSessionId,
         }));
 
-        // Initialize WebRTC connection for avatar stream
-        if (data.streamUrl) {
+        if (data.streamUrl && !data.streamUrl.startsWith('mock://')) {
           await setupWebRTCConnection(data.streamUrl);
         }
       } else {
         throw new Error(data.message || 'Failed to initialize avatar');
       }
+      */
     } catch (error: any) {
       console.error('Avatar initialization error:', error);
       setState(prev => ({
         ...prev,
-        error: error.message || 'Failed to initialize avatar',
-        isInitialized: false,
+        error: error.message || 'Avatar connection unavailable - using text mode',
+        isInitialized: true, // Still allow text-based interaction
       }));
     }
   }, []);

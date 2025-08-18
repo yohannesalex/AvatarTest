@@ -3,7 +3,7 @@ import { Send, Mic, MicOff, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ConversationMessage } from '@/types/verification';
-import { useWebSocket } from '@/hooks/useWebSocket';
+// import { useWebSocket } from '@/hooks/useWebSocket';
 
 interface ConversationInterfaceProps {
   messages: ConversationMessage[];
@@ -23,12 +23,13 @@ export default function ConversationInterface({
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const recognitionRef = useRef<any>(null);
 
-  const { sendMessage: sendWebSocketMessage } = useWebSocket((message) => {
-    if (message.type === 'avatar_response') {
-      // Handle avatar response if needed
-      console.log('Avatar response:', message.message);
-    }
-  });
+  // Temporarily disabled WebSocket to fix connection issues
+  // const { sendMessage: sendWebSocketMessage } = useWebSocket((message) => {
+  //   if (message.type === 'avatar_response') {
+  //     console.log('Avatar response:', message.message);
+  //   }
+  // });
+  const sendWebSocketMessage = () => {}; // Placeholder
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
