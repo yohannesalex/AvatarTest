@@ -3,7 +3,6 @@ import { Send, Mic, MicOff, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ConversationMessage } from '@/types/verification';
-// import { useWebSocket } from '@/hooks/useWebSocket';
 
 interface ConversationInterfaceProps {
   messages: ConversationMessage[];
@@ -23,29 +22,14 @@ export default function ConversationInterface({
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const recognitionRef = useRef<any>(null);
 
-  // Temporarily disabled WebSocket to fix connection issues
-  // const { sendMessage: sendWebSocketMessage } = useWebSocket((message) => {
-  //   if (message.type === 'avatar_response') {
-  //     console.log('Avatar response:', message.message);
-  //   }
-  // });
-  const sendWebSocketMessage = () => {}; // Placeholder
-
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, isTyping]);
 
-  const handleSendMessage = () => {
-    if (inputMessage.trim() && sessionId) {
-      onSendMessage(inputMessage.trim());
-      
-      // Send message via WebSocket for real-time avatar response
-      sendWebSocketMessage({
-        type: 'conversation_message',
-        sessionId,
-        message: inputMessage.trim(),
-      });
-      
+  const handleSendMessage = async () => {
+    const trimmed = inputMessage.trim();
+    if (trimmed && sessionId) {
+      onSendMessage(trimmed);
       setInputMessage('');
     }
   };
@@ -112,7 +96,7 @@ export default function ConversationInterface({
     <div className="bg-white rounded-xl shadow-lg border border-border-gray">
       <div className="p-6 border-b border-border-gray">
         <h3 className="text-lg font-semibold text-gray-900">Conversation</h3>
-        <p className="text-sm text-gray-600">Speak naturally or type your responses</p>
+        <p className="text-sm text-gray-600">Type "voice: your message" to set voice, e.g. "british-male: hello"</p>
       </div>
       
       {/* Chat Messages */}
@@ -153,7 +137,6 @@ export default function ConversationInterface({
           </div>
         ))}
 
-        {/* Typing Indicator */}
         {isTyping && (
           <div className="flex items-start space-x-3 animate-fade-in" data-testid="typing-indicator">
             <div className="w-8 h-8 bg-trust-blue rounded-full flex items-center justify-center flex-shrink-0">
@@ -180,7 +163,7 @@ export default function ConversationInterface({
           <div className="flex-1 relative">
             <Input
               type="text"
-              placeholder="Type your response or use voice input..."
+              placeholder="Type your response (optionally prefix with voice, e.g. iP95p4xoKVk53GoZ742B: Hello)"
               value={inputMessage}
               onChange={(e) => setInputMessage(e.target.value)}
               onKeyPress={handleKeyPress}
@@ -221,7 +204,7 @@ export default function ConversationInterface({
         </div>
         
         <p className="text-xs text-gray-500 mt-2">
-          {isRecording ? 'Listening...' : 'Press and hold the microphone for voice input'}
+          Tip: Prefix message with a voice to choose it for this line, e.g. "british-male: Hello" or a voice_id.
         </p>
       </div>
     </div>

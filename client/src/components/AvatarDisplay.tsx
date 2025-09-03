@@ -26,6 +26,12 @@ export default function AvatarDisplay({ isActive, isTyping, onAvatarReady }: Ava
     }
   }, [avatarState.isStreaming, onAvatarReady]);
 
+  useEffect(() => {
+    if (avatarState.isStreaming && isTyping) {
+      // future: trigger speak with last assistant message
+    }
+  }, [avatarState.isStreaming, isTyping]);
+
   const toggleMute = () => {
     if (videoRef.current) {
       videoRef.current.muted = !isMuted;
@@ -76,40 +82,30 @@ export default function AvatarDisplay({ isActive, isTyping, onAvatarReady }: Ava
           </div>
         </div>
       </div>
-      
       {/* Avatar Video Container */}
       <div className="relative bg-gray-900 aspect-video flex items-center justify-center">
-        {/* Avatar Display */}
-        <div className="w-full h-full bg-gradient-to-b from-gray-800 to-gray-900 flex items-center justify-center webcam-overlay">
+        {/* Video element for live stream */}
+        <video
+          ref={videoRef}
+          autoPlay
+            // @ts-ignore
+          muted
+          playsInline
+          className={`absolute inset-0 w-full h-full object-cover bg-black ${avatarState.isStreaming ? 'opacity-100' : 'opacity-0'} transition-opacity duration-500`}
+        />
+        {/* Dark overlay gradient for readability */}
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/30 via-black/20 to-black/40" />
+        {/* Avatar Display / Placeholder Overlay */}
+        {!avatarState.isStreaming && (
+        <div className="absolute inset-0 z-10 w-full h-full flex items-center justify-center">
           <div className="text-center">
-            {avatarState.isStreaming ? (
-              <>
-                <div className="w-32 h-32 bg-trust-blue rounded-full mx-auto mb-4 flex items-center justify-center shadow-2xl relative">
-                  <i className="fas fa-user text-white text-4xl"></i>
-                  {/* Animated speaking indicator */}
-                  {isTyping && (
-                    <div className="absolute -bottom-2 left-1/2 transform -translate-x-1/2">
-                      <div className="flex space-x-1">
-                        <div className="w-2 h-2 bg-green-400 rounded-full animate-bounce"></div>
-                        <div className="w-2 h-2 bg-green-400 rounded-full animate-bounce" style={{ animationDelay: '0.1s' }}></div>
-                        <div className="w-2 h-2 bg-green-400 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></div>
-                      </div>
-                    </div>
-                  )}
-                </div>
-                <p className="text-white text-lg font-medium">Brian's Bank Assistant</p>
-                <p className="text-green-400 text-sm mt-2 font-semibold">● LIVE AVATAR</p>
-                <p className="text-gray-300 text-xs mt-1">
-                  {isTyping ? 'Speaking...' : 'Ready to help with your verification'}
-                </p>
-              </>
-            ) : avatarState.error ? (
+            {avatarState.error ? (
               <>
                 <AlertCircle className="w-16 h-16 text-amber-400 mx-auto mb-4" />
                 <p className="text-amber-400 text-lg font-medium">Avatar Loading...</p>
                 <p className="text-gray-300 text-sm mt-2">Text-based assistance active</p>
                 <button
-                  onClick={initializeAvatar}
+                  onClick={() => initializeAvatar({ force: true })}
                   className="mt-4 px-4 py-2 bg-trust-blue text-white rounded-lg hover:bg-deep-blue transition-colors"
                   data-testid="button-retry-avatar"
                 >
@@ -131,15 +127,15 @@ export default function AvatarDisplay({ isActive, isTyping, onAvatarReady }: Ava
             )}
           </div>
         </div>
-        
-        {/* Avatar Controls */}
-        <div className="absolute bottom-4 right-4 flex space-x-2">
+        )}
+        {/* Controls */}
+        <div className="absolute bottom-4 right-4 flex space-x-2 z-20">
           <Button
             variant="ghost"
             size="sm"
             onClick={toggleMute}
             disabled={!avatarState.isStreaming}
-            className="bg-black bg-opacity-50 text-white hover:bg-opacity-70 disabled:opacity-30"
+            className="bg-black/50 text-white hover:bg-black/70 disabled:opacity-30"
             data-testid="button-toggle-audio"
           >
             {isMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
@@ -149,16 +145,15 @@ export default function AvatarDisplay({ isActive, isTyping, onAvatarReady }: Ava
             size="sm"
             onClick={toggleFullscreen}
             disabled={!avatarState.isStreaming}
-            className="bg-black bg-opacity-50 text-white hover:bg-opacity-70 disabled:opacity-30"
+            className="bg-black/50 text-white hover:bg-black/70 disabled:opacity-30"
             data-testid="button-toggle-fullscreen"
           >
             <Expand className="h-4 w-4" />
           </Button>
         </div>
-        
-        {/* Debug Info (Development Only) */}
+        {/* Debug badge */}
         {process.env.NODE_ENV === 'development' && avatarState.akoolSessionId && (
-          <div className="absolute top-4 left-4 bg-black bg-opacity-70 text-white text-xs px-2 py-1 rounded">
+          <div className="absolute top-4 left-4 bg-black/70 text-white text-xs px-2 py-1 rounded z-20">
             Akool Session: {avatarState.akoolSessionId.slice(0, 8)}...
           </div>
         )}

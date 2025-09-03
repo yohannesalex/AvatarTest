@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { University, Shield } from 'lucide-react';
 import AvatarDisplay from '@/components/AvatarDisplay';
 import ConversationInterface from '@/components/ConversationInterface';
@@ -6,10 +6,12 @@ import VerificationPanel from '@/components/VerificationPanel';
 import { useVerification } from '@/hooks/useVerification';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { useAkoolAvatar } from '@/hooks/useAkoolAvatar';
 
 export default function BankingApp() {
   const [isTyping, setIsTyping] = useState(false);
   const [balance, setBalance] = useState<string | null>(null);
+  const greetedRef = useRef(false);
 
   const {
     state,
@@ -27,12 +29,14 @@ export default function BankingApp() {
     getBalance,
   } = useVerification();
 
+  const { speak: avatarSpeak } = useAkoolAvatar();
+
   useEffect(() => {
-    // Auto-start with demo OLB ID
-    if (state.currentStep === 'initial') {
+    if (state.currentStep === 'initial' && !greetedRef.current) {
+      greetedRef.current = true;
       addMessage('assistant', 'Hello and welcome to Brian\'s Bank. I\'m your virtual assistant.');
     }
-  }, [state.currentStep, addMessage]);
+  }, [state.currentStep]);
 
   const handleStartDemo = async () => {
     try {
@@ -45,14 +49,19 @@ export default function BankingApp() {
     }
   };
 
-  const handleSendMessage = (message: string) => {
-    addMessage('user', message);
-    
-    // Simple message processing for demo
+  const handleSendMessage = (input: string) => {
+    addMessage('user', input);
     setIsTyping(true);
-    setTimeout(() => {
-      setIsTyping(false);
-    }, 1500);
+
+    (async () => {
+      try {
+        await avatarSpeak(input);
+      } catch (e) {
+        console.warn('Avatar speak failed', e);
+      } finally {
+        setIsTyping(false);
+      }
+    })();
   };
 
   const handleGetBalance = async () => {
@@ -153,26 +162,12 @@ export default function BankingApp() {
           <Card className="mt-8 max-w-md mx-auto" data-testid="balance-display">
             <CardContent className="p-8 text-center">
               <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                <Shield className="text-green-600 text-2xl" />
+                <Shield className="text-green-600 text-3xl" />
               </div>
-              <h2 className="text-2xl font-semibold text-gray-900 mb-2">Account Balance</h2>
-              
-              <div className="bg-gradient-to-r from-trust-blue to-deep-blue rounded-xl p-6 text-white my-6">
-                <div className="text-center">
-                  <p className="text-blue-100 text-sm mb-2">Current Account Balance</p>
-                  <p className="text-4xl font-bold" data-testid="text-balance-amount">£{balance}</p>
-                  <p className="text-blue-100 text-sm mt-2">Available immediately</p>
-                </div>
-              </div>
-              
-              <div className="flex space-x-4 justify-center">
-                <Button className="bg-trust-blue text-white hover:bg-deep-blue">
-                  Continue to Banking
-                </Button>
-                <Button variant="outline" className="border-gray-300 text-gray-700 hover:bg-gray-50">
-                  End Session
-                </Button>
-              </div>
+              <p className="text-sm text-gray-500 mb-1">Your Current Balance</p>
+              <p className="text-2xl font-bold text-gray-900" data-testid="balance-amount">
+                ${balance}
+              </p>
             </CardContent>
           </Card>
         )}

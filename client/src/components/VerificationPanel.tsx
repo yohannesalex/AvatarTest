@@ -253,8 +253,7 @@ export default function VerificationPanel({
                 <Check className="text-green-600 text-2xl" />
               </div>
               <h3 className="text-lg font-semibold text-gray-900 mb-2">Verification Complete</h3>
-              <p className="text-gray-600 mb-4">You can now access your account information.</p>
-              
+              <p className="text-gray-600 mb-4">You can now ask for your balance.</p>
               <Button
                 onClick={onGetBalance}
                 disabled={loading}
